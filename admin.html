@@ -5,60 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>데일리핏 운영자 페이지</title>
 <style>
+  :root { --blue: #204fa3; --line: #dbe3ee; --surface: #fff; --muted: #475870; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f5f6f8; color: #1b2434; font: 15px/1.5 system-ui, sans-serif; }
-  header, main { width: min(100% - 32px, 900px); margin: auto; }
-  header { padding: 26px 0 18px; }
-  h1 { margin: 0 0 12px; font-size: 26px; }
-  h2 { margin: 0 0 12px; font-size: 18px; }
-  nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  nav a { margin-left: auto; color: #184f9e; }
-  section { margin-bottom: 14px; padding: 20px; border: 1px solid #dce1e8; border-radius: 12px; background: #fff; }
-  label { display: grid; gap: 5px; font-weight: 600; }
-  input, select, button { font: inherit; }
-  input, select { width: 100%; min-width: 0; padding: 8px; border: 1px solid #aeb7c5; border-radius: 6px; color: inherit; background: #fff; }
-  button { padding: 8px 14px; border: 1px solid #aeb7c5; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
-  button[aria-pressed="true"], .primary { color: #fff; background: #184f9e; border-color: #184f9e; }
-  button:disabled { opacity: .55; cursor: default; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
-  .status { margin: 10px 0 0; font-weight: 700; }
-  .hint { color: #49576b; margin: 0 0 12px; }
+  body { margin: 0; background: #f3f6fb; color: #18263b; font: 15px/1.55 system-ui, sans-serif; }
+  .container { width: min(1200px, 100% - 40px); margin-inline: auto; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .header-row, .section-heading, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .header-row, .section-heading { justify-content: space-between; }
+  .header-row { padding-block: 20px; }
+  h1, h2 { margin: 0; line-height: 1.3; letter-spacing: -.025em; }
+  h1 { font-size: clamp(21px, 3vw, 27px); }
+  h2 { margin-bottom: 14px; font-size: 18px; }
+  .section-heading { margin-bottom: 14px; }
+  .section-heading h2 { margin: 0; }
+  header a { color: var(--blue); padding: 8px 4px; text-underline-offset: 3px; }
+  .workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; padding-block: 24px; }
+  section, .catalog { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  form { display: grid; gap: 16px; }
+  [hidden] { display: none; }
+  .products { list-style: none; display: grid; gap: 6px; padding: 0; margin: 0; }
+  .products button { width: 100%; text-align: start; overflow-wrap: anywhere; }
+  .products button[aria-pressed="true"] { color: #153d83; background: #eaf1ff; border-color: #84a4db; }
+  .role-switch { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; background: #edf2f9; border-radius: 9px; }
+  label { display: grid; min-width: 0; gap: 6px; font-weight: 600; }
+  input, button { min-height: 42px; font: inherit; }
+  input { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #a8b6c9; border-radius: 7px; color: inherit; background: var(--surface); }
+  input[readonly] { background: #f3f6fa; }
+  button { padding: 8px 13px; border: 1px solid #a8b6c9; border-radius: 7px; background: var(--surface); color: inherit; font-weight: 600; cursor: pointer; }
+  .role-switch button { border-color: transparent; background: transparent; }
+  .role-switch button[aria-pressed="true"], .primary { color: #fff; background: var(--blue); border-color: var(--blue); }
+  button:disabled { color: var(--muted); background: #edf2f9; border-color: var(--line); cursor: default; }
+  :where(button, a, input, .table-wrap):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 16px; }
+  .product-fields { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .image-field { grid-column: 1 / -1; }
+  .status { margin: 0; padding: 4px 10px; border-radius: 999px; background: #edf2f9; color: #374861; font-weight: 700; }
+  .status[data-state="검수 완료"] { background: #e4f5ec; color: #176342; }
+  .status[data-state="검수 대기"] { background: #fff2d8; color: #775009; }
+  .status[data-state="수정 요청"] { background: #fdebec; color: #982b38; }
+  .hint { color: var(--muted); margin: 0 0 12px; }
+  .grid + .hint { margin: 12px 0 0; }
   .error { color: #a52121; margin: 8px 0 0; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; min-width: 510px; border-collapse: collapse; text-align: left; }
-  th, td { padding: 6px; border-bottom: 1px solid #dce1e8; }
-  td input { min-width: 65px; }
+  .error:empty { margin: 0; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-spacing: 0; text-align: center; }
+  th, td { padding: 7px; border-bottom: 1px solid var(--line); }
+  thead th, tbody th { background: #f0f4fa; white-space: nowrap; }
+  tr > :first-child { position: sticky; left: 0; box-shadow: 1px 0 var(--line); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  td input { min-width: 62px; text-align: center; }
   [aria-invalid="true"] { border-color: #a52121; }
   .model-image { display: block; max-width: 100%; max-height: 320px; margin-top: 12px; }
-  #notice { min-height: 1.5em; margin: 8px 0 20px; }
+  .review-actions { justify-content: flex-end; }
+  #notice { margin: 0; color: var(--muted); }
+  #notice:not(:empty) { margin-bottom: 12px; padding: 10px 14px; background: #eaf1ff; border-radius: 8px; }
+  @media (max-width: 800px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .products { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .container { width: calc(100% - 24px); }
+    section, .catalog { padding: 14px; }
+    .product-fields { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>데일리핏 운영자 페이지</h1>
-  <nav aria-label="검수 역할">
-    <button id="author" type="button" aria-pressed="true">작성자</button>
-    <button id="reviewer" type="button" aria-pressed="false">검토자</button>
-    <a href="a.html" target="_blank" rel="noopener">고객 화면 열기</a>
-  </nav>
+  <div class="container header-row">
+    <h1>데일리핏 운영자 페이지</h1>
+    <div class="actions">
+      <div class="role-switch" role="group" aria-label="검수 역할">
+        <button id="author" type="button" aria-pressed="true">작성자</button>
+        <button id="reviewer" type="button" aria-pressed="false">검토자</button>
+      </div>
+      <button id="reset" type="button" disabled>데이터 초기화</button>
+      <a href="a.html" target="_blank" rel="noopener">고객 화면 열기</a>
+    </div>
+  </div>
 </header>
-<main>
-  <section>
-    <label for="product">상품 선택</label>
-    <select id="product" disabled></select>
-    <p class="status" id="status"></p>
-  </section>
-  <form id="editor" hidden novalidate></form>
-  <div class="actions"><button id="reset" type="button" disabled>데이터 초기화</button></div>
-  <p id="notice" role="status"></p>
+<main class="container workspace">
+  <nav class="catalog" aria-labelledby="products-heading">
+    <h2 id="products-heading">상품 목록</h2>
+    <ul id="products" class="products"></ul>
+  </nav>
+  <div>
+    <p id="notice" role="status"></p>
+    <form id="editor" hidden novalidate></form>
+  </div>
 </main>
 <script>
 const STORAGE_KEY = "dailyfit-size-review-v1";
 const measurementColumns = ["허리", "허벅지", "밑위", "밑단", "총장"];
 const editor = document.getElementById("editor");
-const productSelect = document.getElementById("product");
+const productList = document.getElementById("products");
 const notice = document.getElementById("notice");
-let catalog = [];
+let selectedProduct;
 let role = "작성자";
 let loadedRecord;
 
@@ -77,23 +119,21 @@ function initialRecord(product) {
   return { status: approved ? "검수 완료" : "미입력", data, approved };
 }
 
-function chooseProduct() {
-  return catalog.find((product) => product.id === productSelect.value);
-}
-
 function columnsFor(product) {
   const others = (product.measure?.cols ?? []).filter((column) => !measurementColumns.includes(column));
   return [...others, ...measurementColumns];
 }
 
 function render() {
-  const product = chooseProduct();
+  const product = selectedProduct;
   loadedRecord = readRecords()[product.id] ?? initialRecord(product);
   const { status, data } = loadedRecord;
   const editable = role === "작성자" && status !== "검수 대기";
   const reviewable = role === "검토자" && status === "검수 대기";
   const columns = columnsFor(product);
-  document.getElementById("status").textContent = "상태 · " + status;
+  for (const button of productList.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", button.value === product.id);
+  }
   document.getElementById("author").setAttribute("aria-pressed", role === "작성자");
   document.getElementById("reviewer").setAttribute("aria-pressed", role === "검토자");
   const readOnly = editable ? "" : "readonly";
@@ -103,9 +143,15 @@ function render() {
     ["image", "모델 착용 이미지 URL", "url"]
   ];
   editor.innerHTML = `
-    <section class="grid">
-      <label>상품 번호<input name="number" required value="${escapeText(data.number)}" ${readOnly}></label>
-      <label>상품명<input name="name" required value="${escapeText(data.name)}" ${readOnly}></label>
+    <section aria-labelledby="product-heading">
+      <div class="section-heading">
+        <h2 id="product-heading">선택한 상품</h2>
+        <p class="status" id="status" data-state="${escapeText(status)}">상태 · ${escapeText(status)}</p>
+      </div>
+      <div class="grid product-fields">
+        <label>상품명<input name="name" required value="${escapeText(data.name)}" ${readOnly}></label>
+        <label>상품 번호<input name="number" required value="${escapeText(data.number)}" ${readOnly}></label>
+      </div>
     </section>
     <section>
       <h2>실측 사이즈 (cm)</h2>
@@ -127,14 +173,14 @@ function render() {
     <section>
       <h2>모델 착용 정보</h2>
       <div class="grid">${fields.map(([key, label, mode]) => `
-        <label>${label}<input name="model-${key}" inputmode="${mode}" value="${escapeText(data.model?.[key])}"
+        <label class="${key === "image" ? "image-field" : ""}">${label}<input name="model-${key}" inputmode="${mode}" value="${escapeText(data.model?.[key])}"
           aria-describedby="model-error" ${readOnly}></label>`).join("")}</div>
       <p class="hint">판매 옵션에 등록된 사이즈를 입력해주세요.</p>
       ${reviewable && data.model?.image && validImageUrl(data.model.image)
         ? `<img class="model-image" src="${escapeText(data.model.image)}" alt="모델 착용 이미지">` : ""}
       <p class="error" id="model-error" aria-live="polite"></p>
     </section>
-    <div class="actions">
+    <div class="actions review-actions" ${editable || reviewable ? "" : "hidden"}>
       ${editable ? '<button id="request" class="primary" type="submit" disabled>검수 요청</button>' : ""}
       ${reviewable ? '<button id="approve" class="primary" type="button">승인</button><button id="revise" type="button">수정 요청</button>' : ""}
     </div>`;
@@ -149,7 +195,7 @@ function positiveDecimal(value) {
 }
 
 function validate() {
-  const product = chooseProduct();
+  const product = selectedProduct;
   const columns = columnsFor(product);
   const value = (name) => editor.elements.namedItem(name).value.trim();
   let invalidMeasure = false;
@@ -198,7 +244,7 @@ function validImageUrl(value) {
 }
 
 function save(status, data) {
-  const product = chooseProduct();
+  const product = selectedProduct;
   try {
     const records = readRecords();
     const current = records[product.id] ?? initialRecord(product);
@@ -233,10 +279,9 @@ editor.addEventListener("submit", (event) => {
   const data = validate();
   if (data) save("검수 대기", data);
 });
-productSelect.addEventListener("change", () => { notice.textContent = ""; render(); });
 for (const [id, nextRole] of [["author", "작성자"], ["reviewer", "검토자"]]) {
   document.getElementById(id).addEventListener("click", () => {
-    if (!catalog.length || role === nextRole) return;
+    if (!selectedProduct || role === nextRole) return;
     role = nextRole;
     notice.textContent = "";
     render();
@@ -258,12 +303,24 @@ async function start() {
     const response = await fetch("a.html", { cache: "no-cache" });
     if (!response.ok) throw new Error("Catalog request failed");
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    catalog = JSON.parse(page.getElementById("product-catalog").textContent);
+    const catalog = JSON.parse(page.getElementById("product-catalog").textContent);
     for (const product of catalog) {
-      productSelect.add(new Option(product.name, product.id));
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = product.id;
+      button.textContent = product.name;
+      button.addEventListener("click", () => {
+        if (selectedProduct === product) return;
+        notice.textContent = "";
+        selectedProduct = product;
+        render();
+      });
+      item.append(button);
+      productList.append(item);
     }
+    selectedProduct = catalog[0];
     render();
-    productSelect.disabled = false;
     document.getElementById("reset").disabled = false;
   } catch {
     notice.textContent = "상품 데이터를 불러오지 못했습니다. admin.html과 a.html을 같은 사이트에서 열고 브라우저 저장소를 사용할 수 있는지 확인해주세요.";
