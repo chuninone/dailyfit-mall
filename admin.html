@@ -29,6 +29,7 @@
   th, td { padding: 6px; border-bottom: 1px solid #dce1e8; }
   td input { min-width: 65px; }
   [aria-invalid="true"] { border-color: #a52121; }
+  .model-image { display: block; max-width: 100%; max-height: 320px; margin-top: 12px; }
   #notice { min-height: 1.5em; margin: 8px 0 20px; }
 </style>
 </head>
@@ -129,6 +130,8 @@ function render() {
         <label>${label}<input name="model-${key}" inputmode="${mode}" value="${escapeText(data.model?.[key])}"
           aria-describedby="model-error" ${readOnly}></label>`).join("")}</div>
       <p class="hint">판매 옵션에 등록된 사이즈를 입력해주세요.</p>
+      ${reviewable && data.model?.image && validImageUrl(data.model.image)
+        ? `<img class="model-image" src="${escapeText(data.model.image)}" alt="모델 착용 이미지">` : ""}
       <p class="error" id="model-error" aria-live="polite"></p>
     </section>
     <div class="actions">

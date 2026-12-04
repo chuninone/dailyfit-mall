@@ -254,16 +254,18 @@ function escapeText(value) {
   return String(value).replace(/[&<>"']/g, (char) => chars[char]);
 }
 
-function approvedSizeInfo(product) {
-  let approved;
+function approvedProductData(product) {
   try {
     const records = JSON.parse(localStorage.getItem(SIZE_STORAGE_KEY));
-    approved = records?.[product.id]?.approved;
+    return records?.[product.id]?.approved ?? product;
   } catch {
-    // The catalog still works when browser storage is unavailable.
+    return product;
   }
+}
 
-  const model = approved ? approved.model : product.model;
+function approvedSizeInfo(product) {
+  const approved = approvedProductData(product);
+  const model = approved.model;
   const fields = [
     ["키", model?.height ? model.height + " cm" : ""],
     ["몸무게", model?.weight ? model.weight + " kg" : ""],
@@ -272,9 +274,9 @@ function approvedSizeInfo(product) {
   ].filter(([, value]) => value);
   const image = /^https?:\/\//i.test(model?.image ?? "") ? model.image : "";
   return {
-    name: approved?.name ?? product.name,
-    number: approved?.number,
-    measure: approved ? approved.measure : product.measure,
+    name: approved.name,
+    number: approved.number,
+    measure: approved.measure,
     model: fields.length || image ? { fields, image } : null
   };
 }
@@ -326,7 +328,7 @@ function productImage(p, w) {
     skirt: '<path d="M48 18 H102 L138 205 H12 Z"/>',
     bag: '<path d="M25 80 H125 L132 200 H18 Z"/><path d="M50 80 C50 30 100 30 100 80" stroke="#8A7A60" stroke-width="7" fill="none"/>'
   };
-  return `<svg width="${w}" height="${Math.round(w * 220 / 150)}" viewBox="0 0 150 220" fill="${p.color}" stroke="rgba(0,0,0,0.12)" aria-label="${p.name} 이미지">${paths[p.shape]}</svg>`;
+  return `<svg width="${w}" height="${Math.round(w * 220 / 150)}" viewBox="0 0 150 220" fill="${p.color}" stroke="rgba(0,0,0,0.12)" aria-label="${escapeText(approvedProductData(p).name)} 이미지">${paths[p.shape]}</svg>`;
 }
 
 function priceRow(p) {
@@ -355,7 +357,7 @@ function HomePage() {
       <button class="card" onclick="go('detail','${p.id}')">
         <div class="thumb">${productImage(p, 100)}</div>
         <p class="brand">${p.brand}</p>
-        <p class="name">${p.name}</p>
+        <p class="name">${escapeText(approvedProductData(p).name)}</p>
         ${priceRow(p)}
         <p class="rv">★ ${p.rating} · 리뷰 ${p.reviews}</p>
       </button>`).join("")}
@@ -457,7 +459,7 @@ function CartPage() {
     ${state.cart.map((i, idx) => { const p = findProduct(i.id); return `
       <div class="cart-item">
         <div class="thumb">${productImage(p, 50)}</div>
-        <div class="tx"><p>${p.name}</p><p class="op">${i.size} · ${won(salePrice(p))}</p>
+        <div class="tx"><p>${escapeText(approvedProductData(p).name)}</p><p class="op">${i.size} · ${won(salePrice(p))}</p>
           <div class="qty"><button onclick="changeQty(${idx},-1)">−</button><span>${i.qty}</span><button onclick="changeQty(${idx},1)">+</button></div>
         </div>
         <button class="remove" onclick="removeItem(${idx})">삭제</button>
@@ -486,7 +488,7 @@ function render() {
   document.getElementById("app").innerHTML = pages[state.page]();
 }
 window.addEventListener("storage", (event) => {
-  if ((event.key === SIZE_STORAGE_KEY || event.key === null) && state.page === "detail") render();
+  if (event.storageArea === localStorage && (event.key === SIZE_STORAGE_KEY || event.key === null)) render();
 });
 render();
 </script>
